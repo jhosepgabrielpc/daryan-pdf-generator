@@ -1,0 +1,10 @@
+flask
+gunicorn
+playwright
+requests
+pillow
+reportlab
+beautifulsoup4
+lxml
+supabase
+python-dotenv

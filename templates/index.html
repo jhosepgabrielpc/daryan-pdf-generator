@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DARYAN FASHION — Generador de Comprobantes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#fdf2f8] text-[#1f2937] font-sans">
+    <div class="max-w-4xl mx-auto px-4 py-8">
+        <!-- Encabezado con logo circular -->
+        <header class="bg-white rounded-2xl shadow-sm border border-[#f3c4df] p-6 mb-6 flex flex-col sm:flex-row items-center gap-5">
+            {% if tiene_logo %}
+            <img src="{{ url_for('servir_logo') }}" alt="DARYAN FASHION" class="w-20 h-20 rounded-full object-cover ring-4 ring-[#fce7f3]" />
+            {% else %}
+            <div class="w-20 h-20 rounded-full bg-[#c90878] text-white flex items-center justify-center font-bold text-lg">DF</div>
+            {% endif %}
+            <div class="text-center sm:text-left">
+                <h1 class="text-2xl font-extrabold text-[#8e0a58]">Generador de Comprobantes</h1>
+                <p class="text-sm text-gray-500">Pega los datos, los links de SHEIN y el mensaje del pedido para generar el PDF y guardarlo en Supabase.</p>
+            </div>
+        </header>
+
+        <!-- Formulario principal -->
+        <form id="formPedido" class="bg-white rounded-2xl shadow-sm border border-[#f3c4df] p-6 space-y-6">
+            <!-- Bloque 1: Datos de la clienta/e -->
+            <div>
+                <h2 class="text-sm font-bold uppercase tracking-wider text-[#8e0a58] mb-3 border-b border-[#f3c4df] pb-1">
+                    1. Datos de la clienta/e
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label for="nombre" class="block text-sm font-semibold text-[#8e0a58] mb-1">Clienta/e (sin números)</label>
+                        <input
+                            type="text"
+                            id="nombre"
+                            name="nombre"
+                            required
+                            placeholder="Ej: María José Peña"
+                            class="w-full rounded-xl border border-[#f3c4df] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#c90878]"
+                        />
+                        <p id="errNombre" class="text-xs text-red-600 mt-1 hidden"></p>
+                    </div>
+
+                    <div>
+                        <label for="codigo" class="block text-sm font-semibold text-[#8e0a58] mb-1">Código de pedido</label>
+                        <input
+                            type="text"
+                            id="codigo"
+                            name="codigo"
+                            required
+                            placeholder="Ej: LP-456"
+                            class="w-full rounded-xl border border-[#f3c4df] px-3 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#c90878]"
+                        />
+                        <p id="badgeDepto" class="text-xs text-[#8e0a58] mt-1 font-medium">
+                            Prefijos: LP, SC, CB, BN, TJ, PT, OR, SU, PN
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="telefono" class="block text-sm font-semibold text-[#8e0a58] mb-1">Teléfono (8 dígitos: 5, 6 o 7)</label>
+                        <input
+                            type="text"
+                            id="telefono"
+                            name="telefono"
+                            maxlength="8"
+                            required
+                            placeholder="Ej: 78788379"
+                            class="w-full rounded-xl border border-[#f3c4df] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#c90878]"
+                        />
+                        <p id="errTelefono" class="text-xs text-red-600 mt-1 hidden"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bloque 2: Links de SHEIN -->
+            <div>
+                <div class="flex items-center justify-between mb-1">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-[#8e0a58]">
+                        2. Links de SHEIN (uno por línea)
+                    </h2>
+                    <span id="contadorLinks" class="text-xs font-semibold bg-[#fce7f3] text-[#8e0a58] px-2.5 py-0.5 rounded-full">
+                        0 link(s)
+                    </span>
+                </div>
+                <textarea
+                    id="links"
+                    name="links"
+                    rows="5"
+                    required
+                    placeholder="https://es.shein.com/producto-1.html&#10;https://es.shein.com/producto-2.html"
+                    class="w-full rounded-xl border border-[#f3c4df] px-3 py-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#c90878]"
+                ></textarea>
+                <p class="text-xs text-gray-500 mt-1">Puedes pegar hasta 15 links. Si un ítem dice NO LLEGARÁ y no pegas su link, el sistema lo empareja automáticamente con los activos.</p>
+            </div>
+
+            <!-- Bloque 3: Mensaje de WhatsApp -->
+            <div>
+                <h2 class="text-sm font-bold uppercase tracking-wider text-[#8e0a58] mb-1">
+                    3. Mensaje de WhatsApp del pedido
+                </h2>
+                <textarea
+                    id="mensaje"
+                    name="mensaje"
+                    rows="8"
+                    required
+                    placeholder="1. Bs.191&#10;2. Bs.45&#10;✅Total: Bs.236&#10;🎟️Acumulado: Bs.236&#10;🖍️ Perforaciones: 1&#10;✴️🛍️ Total con Descuento: Bs.236&#10;➡️Adelanto: Bs.118&#10;➡️Saldo Bs.118"
+                    class="w-full rounded-xl border border-[#f3c4df] px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#c90878]"
+                ></textarea>
+            </div>
+
+            <!-- Opciones -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-[#fdf2f8] border border-[#f3c4df] rounded-xl p-4">
+                <label class="flex items-center gap-2.5 text-sm font-medium text-[#1f2937] cursor-pointer">
+                    <input type="checkbox" id="guardarSupabase" name="guardar_supabase" checked class="w-4 h-4 accent-[#c90878]" />
+                    Guardar pedido, ítems y PDF en <strong>Supabase</strong> (por departamento)
+                </label>
+
+                <button
+                    type="submit"
+                    id="btnGenerar"
+                    class="bg-[#c90878] hover:bg-[#8e0a58] disabled:bg-gray-400 text-white font-bold px-6 py-3 rounded-xl shadow transition text-sm cursor-pointer"
+                >
+                    Generar Comprobante PDF
+                </button>
+            </div>
+        </form>
+
+        <!-- Estado / Cargando -->
+        <div id="panelEstado" class="hidden mt-6 bg-white rounded-2xl border border-[#f3c4df] p-5 text-center">
+            <div class="inline-block w-7 h-7 border-4 border-[#f3c4df] border-t-[#c90878] rounded-full animate-spin mb-2"></div>
+            <p class="font-semibold text-[#8e0a58]">Procesando links de SHEIN y generando tu PDF...</p>
+            <p class="text-xs text-gray-500 mt-1">Esto puede tardar entre 10 y 90 segundos dependiendo de la cantidad de links. No cierres esta pestaña.</p>
+        </div>
+
+        <!-- Resultado exitoso -->
+        <div id="panelExito" class="hidden mt-6 bg-white rounded-2xl border-2 border-[#c90878] p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-extrabold text-[#8e0a58]">Comprobante generado correctamente</h3>
+                    <p id="resumenExito" class="text-sm text-gray-600"></p>
+                </div>
+                <div class="flex gap-2">
+                    <a id="btnDescargarPdf" href="#" target="_blank" class="bg-[#c90878] hover:bg-[#8e0a58] text-white font-bold px-4 py-2.5 rounded-xl text-sm">
+                        Descargar PDF
+                    </a>
+                </div>
+            </div>
+            <div id="infoSupabase" class="hidden text-xs bg-[#fdf2f8] border border-[#f3c4df] rounded-xl p-3 text-[#8e0a58]"></div>
+            <div id="listaAdvertencias" class="hidden text-xs bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-800"></div>
+        </div>
+
+        <!-- Panel de error -->
+        <div id="panelError" class="hidden mt-6 bg-red-50 rounded-2xl border border-red-200 p-4 text-sm text-red-700"></div>
+    </div>
+
+    <script>
+        const DEPTOS = {
+            LP: "La Paz",
+            SC: "Santa Cruz",
+            CB: "Cochabamba",
+            BN: "Beni",
+            TJ: "Tarija",
+            PT: "Potosí",
+            OR: "Oruro",
+            SU: "Chuquisaca / Sucre",
+            PN: "Pando",
+        };
+
+        const inputNombre = document.getElementById("nombre");
+        const inputCodigo = document.getElementById("codigo");
+        const inputTelefono = document.getElementById("telefono");
+        const inputLinks = document.getElementById("links");
+        const errNombre = document.getElementById("errNombre");
+        const errTelefono = document.getElementById("errTelefono");
+        const badgeDepto = document.getElementById("badgeDepto");
+        const contadorLinks = document.getElementById("contadorLinks");
+
+        // Validación en vivo: nombre sin números
+        inputNombre.addEventListener("input", () => {
+            const val = inputNombre.value;
+            if (/\d/.test(val)) {
+                errNombre.textContent = "El nombre no puede contener números.";
+                errNombre.classList.remove("hidden");
+            } else {
+                errNombre.classList.add("hidden");
+            }
+        });
+
+        // Validación en vivo: prefijo del código -> departamento
+        inputCodigo.addEventListener("input", () => {
+            const val = inputCodigo.value.trim().toUpperCase();
+            if (val.length >= 2) {
+                const pref = val.slice(0, 2);
+                if (DEPTOS[pref]) {
+                    badgeDepto.textContent = `Departamento detectado: ${DEPTOS[pref]}`;
+                    badgeDepto.className = "text-xs text-emerald-700 mt-1 font-semibold";
+                } else {
+                    badgeDepto.textContent = `Prefijo "${pref}" no válido. Usa: LP, SC, CB, BN, TJ, PT, OR, SU o PN.`;
+                    badgeDepto.className = "text-xs text-red-600 mt-1 font-semibold";
+                }
+            } else {
+                badgeDepto.textContent = "Prefijos: LP, SC, CB, BN, TJ, PT, OR, SU, PN";
+                badgeDepto.className = "text-xs text-[#8e0a58] mt-1 font-medium";
+            }
+        });
+
+        // Validación en vivo: teléfono solo 8 dígitos empezando en 5, 6 o 7
+        inputTelefono.addEventListener("input", () => {
+            inputTelefono.value = inputTelefono.value.replace(/\D/g, "").slice(0, 8);
+            const val = inputTelefono.value;
+            if (val.length > 0 && !["5", "6", "7"].includes(val[0])) {
+                errTelefono.textContent = "Debe comenzar con 5, 6 o 7.";
+                errTelefono.classList.remove("hidden");
+            } else if (val.length > 0 && val.length < 8) {
+                errTelefono.textContent = `Faltan ${8 - val.length} dígito(s).`;
+                errTelefono.classList.remove("hidden");
+            } else {
+                errTelefono.classList.add("hidden");
+            }
+        });
+
+        // Contador de links en vivo
+        inputLinks.addEventListener("input", () => {
+            const lineas = inputLinks.value
+                .split("\n")
+                .map((l) => l.trim())
+                .filter((l) => l.length > 0 && !l.startsWith("#"));
+            contadorLinks.textContent = `${lineas.length} link(s)`;
+        });
+
+        // Envío del formulario
+        document.getElementById("formPedido").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const btn = document.getElementById("btnGenerar");
+            const panelEstado = document.getElementById("panelEstado");
+            const panelExito = document.getElementById("panelExito");
+            const panelError = document.getElementById("panelError");
+            const infoSupabase = document.getElementById("infoSupabase");
+            const listaAdv = document.getElementById("listaAdvertencias");
+
+            panelExito.classList.add("hidden");
+            panelError.classList.add("hidden");
+            infoSupabase.classList.add("hidden");
+            listaAdv.classList.add("hidden");
+            panelEstado.classList.remove("hidden");
+            btn.disabled = true;
+
+            const payload = {
+                nombre: inputNombre.value.trim(),
+                codigo: inputCodigo.value.trim(),
+                telefono: inputTelefono.value.trim(),
+                links: inputLinks.value,
+                mensaje: document.getElementById("mensaje").value,
+                guardar_supabase: document.getElementById("guardarSupabase").checked,
+            };
+
+            try {
+                const resp = await fetch("/generar", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                });
+                const data = await resp.json();
+
+                if (!resp.ok || !data.ok) {
+                    const msg = data.errores ? data.errores.join(" • ") : data.error || "Ocurrió un error inesperado.";
+                    panelError.textContent = msg;
+                    panelError.classList.remove("hidden");
+                } else {
+                    document.getElementById("resumenExito").textContent =
+                        `${data.nombre} • ${data.codigo} (${data.departamento}) • ${data.total_items} ítem(s)`;
+                    document.getElementById("btnDescargarPdf").href = data.descarga_url;
+
+                    if (data.supabase) {
+                        infoSupabase.innerHTML =
+                            `<strong>Guardado en Supabase:</strong> Carpeta <code>${data.supabase.pdf_ruta_storage || data.supabase.carpeta}</code> • ` +
+                            `${data.supabase.items_guardados} ítem(s) registrados.`;
+                        infoSupabase.classList.remove("hidden");
+                    }
+
+                    if (data.advertencias && data.advertencias.length > 0) {
+                        listaAdv.innerHTML = data.advertencias.map((a) => `• ${a}`).join("<br>");
+                        listaAdv.classList.remove("hidden");
+                    }
+
+                    panelExito.classList.remove("hidden");
+                }
+            } catch (err) {
+                panelError.textContent = "Error de conexión con el servidor: " + err.message;
+                panelError.classList.remove("hidden");
+            } finally {
+                panelEstado.classList.add("hidden");
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
